@@ -49,10 +49,29 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _normalize_database_urls(self) -> Settings:
+        self.database_url = self.database_url.strip().strip('"').strip("'")
+        if self.database_url.startswith("psql "):
+            self.database_url = self.database_url[5:].strip().strip('"').strip("'")
+
+        self.database_url_sync = self.database_url_sync.strip().strip('"').strip("'")
+        if self.database_url_sync.startswith("psql "):
+            self.database_url_sync = self.database_url_sync[5:].strip().strip('"').strip("'")
+
+        if not self.database_url:
+            self.database_url = f"sqlite+aiosqlite:///{_DEFAULT_DB_PATH}"
+        if not self.database_url_sync:
+            self.database_url_sync = f"sqlite:///{_DEFAULT_DB_PATH}"
+
         if self.database_url.startswith("postgres://"):
             self.database_url = "postgresql+asyncpg://" + self.database_url[len("postgres://"):]
         elif self.database_url.startswith("postgresql://"):
             self.database_url = "postgresql+asyncpg://" + self.database_url[len("postgresql://"):]
+
+        if self.database_url.startswith("postgresql+asyncpg://") and "sslmode=" in self.database_url:
+            from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+            parts = urlsplit(self.database_url)
+            q = [(("ssl" if k == "sslmode" else k), v) for k, v in parse_qsl(parts.query, keep_blank_values=True)]
+            self.database_url = urlunsplit(parts._replace(query=urlencode(q)))
 
         if self.database_url_sync.startswith("postgres://"):
             self.database_url_sync = "postgresql://" + self.database_url_sync[len("postgres://"):]

@@ -64,7 +64,7 @@ app.include_router(meetings.router, prefix="/api")
 app.include_router(system.router, prefix="/api")
 
 
-@app.get("/")
+@app.api_route("/", methods=["GET", "HEAD"])
 async def root():
     return {
         "name": "Meeting Intelligence Agent",
@@ -75,8 +75,8 @@ async def root():
     }
 
 
-@app.get("/health")
-@app.get("/api/health")
+@app.api_route("/health", methods=["GET", "HEAD"])
+@app.api_route("/api/health", methods=["GET", "HEAD"])
 async def health():
     return {"status": "healthy", "env": settings.app_env}
 

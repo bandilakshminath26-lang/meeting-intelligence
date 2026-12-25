@@ -358,6 +358,15 @@ class TestIntegration:
         assert "/api/health" in routes
         assert "/api/datasets/ingest-synthetic" in routes
 
+    def test_head_health_routes(self):
+        """Render sends HEAD / probes; root and health routes should return 200."""
+        from fastapi.testclient import TestClient
+        from app.main import app
+
+        client = TestClient(app)
+        assert client.head("/").status_code == 200
+        assert client.head("/api/health").status_code == 200
+
     def test_cors_allows_vercel_origin(self):
         """CORS preflight should accept Vercel HTTPS origins and normalized CORS_ORIGINS."""
         from fastapi.testclient import TestClient
@@ -385,6 +394,10 @@ class TestIntegration:
         assert s.database_url == "postgresql+asyncpg://user:pass@host:5432/db"
         s2 = Settings(database_url="postgresql://user:pass@host:5432/db")
         assert s2.database_url == "postgresql+asyncpg://user:pass@host:5432/db"
+        s3 = Settings(database_url="")
+        assert s3.database_url.startswith("sqlite+aiosqlite:///")
+        s4 = Settings(database_url="  'postgresql://user:pass@host:5432/db?sslmode=require'  ")
+        assert s4.database_url == "postgresql+asyncpg://user:pass@host:5432/db?ssl=require"
 
     def test_all_entity_types_in_synthetic(self):
         """Verify synthetic dataset has all 10 entity types."""
