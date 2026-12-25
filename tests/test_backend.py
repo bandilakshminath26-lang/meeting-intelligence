@@ -355,6 +355,36 @@ class TestIntegration:
         routes = [r.path for r in app.routes if hasattr(r, "path")]
         assert "/" in routes
         assert "/health" in routes
+        assert "/api/health" in routes
+        assert "/api/datasets/ingest-synthetic" in routes
+
+    def test_cors_allows_vercel_origin(self):
+        """CORS preflight should accept Vercel HTTPS origins and normalized CORS_ORIGINS."""
+        from fastapi.testclient import TestClient
+        from app.config import Settings
+        from app.main import app
+
+        s = Settings(cors_origins=" https://example.com/ , http://localhost:3000 ")
+        assert s.get_cors_origins() == ["https://example.com", "http://localhost:3000"]
+
+        client = TestClient(app)
+        resp = client.options(
+            "/api/meetings/",
+            headers={
+                "Origin": "https://meeting-iq-demo.vercel.app",
+                "Access-Control-Request-Method": "GET",
+            },
+        )
+        assert resp.status_code == 200
+        assert resp.headers.get("access-control-allow-origin") == "https://meeting-iq-demo.vercel.app"
+
+    def test_postgres_url_normalization(self):
+        """Standard postgres:// and postgresql:// URLs normalize to asyncpg for SQLAlchemy."""
+        from app.config import Settings
+        s = Settings(database_url="postgres://user:pass@host:5432/db")
+        assert s.database_url == "postgresql+asyncpg://user:pass@host:5432/db"
+        s2 = Settings(database_url="postgresql://user:pass@host:5432/db")
+        assert s2.database_url == "postgresql+asyncpg://user:pass@host:5432/db"
 
     def test_all_entity_types_in_synthetic(self):
         """Verify synthetic dataset has all 10 entity types."""

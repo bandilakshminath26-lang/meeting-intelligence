@@ -2,8 +2,16 @@
    Meeting Intelligence Agent — API Client
    ─────────────────────────────────────────────────────────── */
 
-// Use relative paths so requests go through Next.js proxy on port 3000
-const API_BASE = "http://localhost:8000";
+const rawApiBase = (process.env.NEXT_PUBLIC_API_URL || "")
+  .trim()
+  .replace(/\/+$/, "");
+
+// Centralized API base URL:
+// - Production: uses NEXT_PUBLIC_API_URL (or relative "" when proxying via Next.js rewrites)
+// - Local development fallback: http://localhost:8000
+export const API_BASE =
+  rawApiBase ||
+  (process.env.NODE_ENV === "development" ? "http://localhost:8000" : "");
 
 async function fetchAPI<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {

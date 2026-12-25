@@ -35,11 +35,28 @@ class Settings(BaseSettings):
     app_env: str = "development"
     app_port: int = 8000
     cors_origins: str = "http://localhost:3000,http://localhost:3005,http://127.0.0.1:3000,http://127.0.0.1:3005"
+    cors_origin_regex: str = r"^https://([a-zA-Z0-9-]+\.)+vercel\.app$"
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8", "extra": "ignore"}
 
+    def get_cors_origins(self) -> list[str]:
+        """Return normalized list of allowed CORS origins."""
+        return [
+            origin.strip().rstrip("/")
+            for origin in self.cors_origins.split(",")
+            if origin.strip()
+        ]
+
     @model_validator(mode="after")
-    def _normalize_sqlite_url(self) -> Settings:
+    def _normalize_database_urls(self) -> Settings:
+        if self.database_url.startswith("postgres://"):
+            self.database_url = "postgresql+asyncpg://" + self.database_url[len("postgres://"):]
+        elif self.database_url.startswith("postgresql://"):
+            self.database_url = "postgresql+asyncpg://" + self.database_url[len("postgresql://"):]
+
+        if self.database_url_sync.startswith("postgres://"):
+            self.database_url_sync = "postgresql://" + self.database_url_sync[len("postgres://"):]
+
         prefix = "sqlite+aiosqlite:///"
         if self.database_url.startswith(prefix):
             path_part = self.database_url[len(prefix):]

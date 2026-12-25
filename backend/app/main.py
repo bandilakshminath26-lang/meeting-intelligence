@@ -44,9 +44,11 @@ app = FastAPI(
 )
 
 # CORS
+cors_regex = settings.cors_origin_regex.strip() or None
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins.split(","),
+    allow_origins=settings.get_cors_origins(),
+    allow_origin_regex=cors_regex,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -81,16 +83,22 @@ async def health():
 
 # ── Data seeding endpoint (development only) ─────────────────
 @app.post("/datasets/ingest-synthetic")
+@app.post("/api/datasets/ingest-synthetic")
 async def ingest_synthetic():
     """Load the synthetic dataset into PostgreSQL + Hindsight."""
+    from pathlib import Path
     from app.db.database import async_session_factory
     from app.ingestion.dataset_loader import load_synthetic_dataset
     from app.hindsight import get_memory_service
 
+    data_dir = Path("data/synthetic")
+    if not data_dir.exists():
+        data_dir = Path(__file__).resolve().parents[2] / "data" / "synthetic"
+
     async with async_session_factory() as session:
         try:
             memory = get_memory_service()
-            counts = await load_synthetic_dataset(session, memory)
+            counts = await load_synthetic_dataset(session, memory, data_dir=data_dir)
             return {"status": "success", "counts": counts}
         except Exception as e:
             logger.error("Ingestion failed: %s", e)
