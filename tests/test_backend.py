@@ -398,6 +398,10 @@ class TestIntegration:
         assert s3.database_url.startswith("sqlite+aiosqlite:///")
         s4 = Settings(database_url="  'postgresql://user:pass@host:5432/db?sslmode=require'  ")
         assert s4.database_url == "postgresql+asyncpg://user:pass@host:5432/db?ssl=require"
+        s5 = Settings(database_url="<your-postgres-url>")
+        assert s5.database_url.startswith("sqlite+aiosqlite:///")
+        s6 = Settings(database_url="postgresql://user:p@ss#1@host:5432/db")
+        assert s6.database_url == "postgresql+asyncpg://user:p%40ss%231@host:5432/db"
 
     def test_all_entity_types_in_synthetic(self):
         """Verify synthetic dataset has all 10 entity types."""
